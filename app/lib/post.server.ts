@@ -24,6 +24,20 @@ export function validateUpdateInput(
   return { title: title.trim(), body: body.trim() };
 }
 
+export async function createPost(
+  db: D1Database,
+  input: { title: string; body: string },
+): Promise<number | null> {
+  const result = await db
+    .prepare(
+      "INSERT INTO posts (title, body, author_id) VALUES (?, ?, ?)",
+    )
+    .bind(input.title, input.body, CURRENT_USER_ID)
+    .run();
+  const id = result.meta.last_row_id;
+  return typeof id === "number" && id > 0 ? id : null;
+}
+
 export async function listPosts(db: D1Database): Promise<Post[]> {
   const result = await db
     .prepare(

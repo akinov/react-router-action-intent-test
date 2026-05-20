@@ -19,7 +19,7 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
     <article className="space-y-6">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{post.title}</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{post.title}</h1>
           <p className="mt-2 text-sm text-gray-500">
             Author ID: {post.author_id} · Likes: {post.likes}
           </p>
@@ -33,10 +33,16 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
         </p>
       ) : null}
 
-      <Form method="post" className="space-y-4 rounded-lg border p-4">
+      <Form
+        method="post"
+        className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 text-gray-900"
+      >
         <input type="hidden" name="intent" value="update" />
         <div>
-          <label htmlFor="title" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="title"
+            className="mb-1 block text-sm font-medium text-gray-900"
+          >
             Title
           </label>
           <input
@@ -44,11 +50,14 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
             name="title"
             defaultValue={post.title}
             required
-            className="w-full rounded border px-3 py-2"
+            className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-gray-900"
           />
         </div>
         <div>
-          <label htmlFor="body" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="body"
+            className="mb-1 block text-sm font-medium text-gray-900"
+          >
             Body
           </label>
           <textarea
@@ -57,7 +66,7 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
             defaultValue={post.body}
             required
             rows={6}
-            className="w-full rounded border px-3 py-2"
+            className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-gray-900"
           />
         </div>
         <button

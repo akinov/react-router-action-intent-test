@@ -4,7 +4,7 @@ Technical verification app for React Router framework mode on Cloudflare Workers
 
 ## Features
 
-- Post list (`/posts`) and post detail (`/posts/:postId`)
+- Post list (`/posts`) with create form, and post detail (`/posts/:postId`)
 - Like on list and detail (via `useFetcher`, no extra resource routes)
 - Edit and delete on detail page
 - Single `action` on `posts/:postId` with `intent` (`like`, `update`, `delete`)
