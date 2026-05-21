@@ -1,12 +1,10 @@
-import { data, redirect } from "react-router";
+import { data } from "react-router";
 import type { Route } from "./+types/posts";
 import { CreatePostForm } from "../components/CreatePostForm";
 import { PostList } from "../components/PostList";
-import {
-  createPost,
-  listPosts,
-  validateUpdateInput,
-} from "../lib/post.server";
+import { handleCreateIntent } from "../lib/post-action-handlers.server";
+import { isPostIntent, POST_INTENTS } from "../lib/post-intents";
+import { listPosts } from "../lib/post.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Posts" }, { name: "description", content: "Post list" }];
@@ -21,24 +19,14 @@ export async function action({ request, context }: Route.ActionArgs) {
   const formData = await request.formData();
   const intent = formData.get("intent");
 
-  if (intent !== "create") {
+  if (!isPostIntent(intent) || intent !== POST_INTENTS.create) {
     return data({ error: "Unknown intent" }, { status: 400 });
   }
 
-  const validated = validateUpdateInput(
-    formData.get("title"),
-    formData.get("body"),
-  );
-  if ("error" in validated) {
-    return data({ error: validated.error }, { status: 400 });
-  }
-
-  const postId = await createPost(context.cloudflare.env.DB, validated);
-  if (postId === null) {
-    return data({ error: "Failed to create post" }, { status: 500 });
-  }
-
-  return redirect(`/posts/${postId}`);
+  return handleCreateIntent({
+    formData,
+    db: context.cloudflare.env.DB,
+  });
 }
 
 export default function PostsPage({

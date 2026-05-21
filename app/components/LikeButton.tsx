@@ -1,4 +1,5 @@
 import { useFetcher } from "react-router";
+import { POST_INTENTS } from "../lib/post-intents";
 
 type LikeButtonProps = {
   postId: number;
@@ -8,13 +9,14 @@ type LikeButtonProps = {
 export function LikeButton({ postId, likes }: LikeButtonProps) {
   const fetcher = useFetcher();
   const isLiking =
-    fetcher.formData?.get("intent") === "like" && fetcher.state !== "idle";
+    fetcher.formData?.get("intent") === POST_INTENTS.like &&
+    fetcher.state !== "idle";
   const optimisticLikes =
-    fetcher.formData?.get("intent") === "like" ? likes + 1 : likes;
+    fetcher.formData?.get("intent") === POST_INTENTS.like ? likes + 1 : likes;
 
   return (
     <fetcher.Form method="post" action={`/posts/${postId}`}>
-      <input type="hidden" name="intent" value="like" />
+      <input type="hidden" name="intent" value={POST_INTENTS.like} />
       <button
         type="submit"
         disabled={fetcher.state !== "idle"}

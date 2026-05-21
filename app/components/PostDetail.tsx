@@ -1,4 +1,5 @@
 import { Form, useFetcher, useNavigation } from "react-router";
+import { POST_INTENTS } from "../lib/post-intents";
 import type { Post } from "../types/post";
 import { LikeButton } from "./LikeButton";
 
@@ -12,8 +13,10 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
   const deleteFetcher = useFetcher();
   const isUpdating =
     navigation.state === "submitting" &&
-    navigation.formData?.get("intent") === "update";
-  const isDeleting = deleteFetcher.state !== "idle";
+    navigation.formData?.get("intent") === POST_INTENTS.update;
+  const isDeleting =
+    deleteFetcher.state !== "idle" &&
+    deleteFetcher.formData?.get("intent") === POST_INTENTS.delete;
 
   return (
     <article className="space-y-6">
@@ -37,7 +40,7 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
         method="post"
         className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 text-gray-900"
       >
-        <input type="hidden" name="intent" value="update" />
+        <input type="hidden" name="intent" value={POST_INTENTS.update} />
         <div>
           <label
             htmlFor="title"
@@ -79,7 +82,7 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
       </Form>
 
       <deleteFetcher.Form method="post">
-        <input type="hidden" name="intent" value="delete" />
+        <input type="hidden" name="intent" value={POST_INTENTS.delete} />
         <button
           type="submit"
           disabled={isDeleting}

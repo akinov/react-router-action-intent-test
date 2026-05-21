@@ -1,14 +1,13 @@
-import { Link, data, redirect } from "react-router";
+import { Link, data } from "react-router";
 import type { Route } from "./+types/posts.$postId";
 import { PostDetail } from "../components/PostDetail";
 import {
-  deletePost,
-  getPost,
-  likePost,
-  parsePostId,
-  updatePost,
-  validateUpdateInput,
-} from "../lib/post.server";
+  handleDeleteIntent,
+  handleLikeIntent,
+  handleUpdateIntent,
+} from "../lib/post-action-handlers.server";
+import { isPostIntent } from "../lib/post-intents";
+import { getPost, parsePostId } from "../lib/post.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [
@@ -39,38 +38,19 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
   const formData = await request.formData();
   const intent = formData.get("intent");
+  if (!isPostIntent(intent)) {
+    return data({ error: "Unknown intent" }, { status: 400 });
+  }
+
   const db = context.cloudflare.env.DB;
 
   switch (intent) {
-    case "like": {
-      const updated = await likePost(db, postId);
-      if (!updated) {
-        return data({ error: "Post not found" }, { status: 404 });
-      }
-      return { ok: true };
-    }
-    case "update": {
-      const validated = validateUpdateInput(
-        formData.get("title"),
-        formData.get("body"),
-      );
-      if ("error" in validated) {
-        return data({ error: validated.error }, { status: 400 });
-      }
-
-      const updated = await updatePost(db, postId, validated);
-      if (!updated) {
-        return data({ error: "Post not found" }, { status: 404 });
-      }
-      return { ok: true };
-    }
-    case "delete": {
-      const deleted = await deletePost(db, postId);
-      if (!deleted) {
-        return data({ error: "Post not found" }, { status: 404 });
-      }
-      return redirect("/posts");
-    }
+    case "like":
+      return handleLikeIntent({ postId, db });
+    case "update":
+      return handleUpdateIntent({ postId, formData, db });
+    case "delete":
+      return handleDeleteIntent({ postId, db });
     default:
       return data({ error: "Unknown intent" }, { status: 400 });
   }

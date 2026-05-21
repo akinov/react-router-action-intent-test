@@ -1,4 +1,5 @@
 import { Form, useNavigation } from "react-router";
+import { POST_INTENTS } from "../lib/post-intents";
 
 type CreatePostFormProps = {
   actionError?: string;
@@ -8,7 +9,7 @@ export function CreatePostForm({ actionError }: CreatePostFormProps) {
   const navigation = useNavigation();
   const isCreating =
     navigation.state === "submitting" &&
-    navigation.formData?.get("intent") === "create";
+    navigation.formData?.get("intent") === POST_INTENTS.create;
 
   return (
     <section className="mb-8 rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-sm">
@@ -21,7 +22,7 @@ export function CreatePostForm({ actionError }: CreatePostFormProps) {
       ) : null}
 
       <Form method="post" className="space-y-4">
-        <input type="hidden" name="intent" value="create" />
+        <input type="hidden" name="intent" value={POST_INTENTS.create} />
         <div>
           <label
             htmlFor="create-title"
