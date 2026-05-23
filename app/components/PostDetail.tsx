@@ -2,13 +2,16 @@ import { Form, useFetcher, useNavigation } from "react-router";
 import { POST_INTENTS } from "../lib/post-intents";
 import type { Post } from "../types/post";
 import { LikeButton } from "./LikeButton";
+import { ReplyThread } from "./ReplyThread";
+import type { ReplyTreeNode } from "../types/reply";
 
 type PostDetailProps = {
   post: Post;
+  replyTree: ReplyTreeNode[];
   actionError?: string;
 };
 
-export function PostDetail({ post, actionError }: PostDetailProps) {
+export function PostDetail({ post, replyTree, actionError }: PostDetailProps) {
   const navigation = useNavigation();
   const deleteFetcher = useFetcher();
   const isUpdating =
@@ -24,10 +27,15 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{post.title}</h1>
           <p className="mt-2 text-sm text-gray-500">
-            Author ID: {post.author_id} · Likes: {post.likes}
+            Author ID: {post.author_id} · Likes: {post.likes} · Replies:{" "}
+            {post.reply_count}
           </p>
         </div>
-        <LikeButton postId={post.id} likes={post.likes} />
+        <LikeButton
+          postId={post.id}
+          likes={post.likes}
+          likedByCurrentUser={post.liked_by_current_user}
+        />
       </header>
 
       {actionError ? (
@@ -91,6 +99,8 @@ export function PostDetail({ post, actionError }: PostDetailProps) {
           {isDeleting ? "Deleting..." : "Delete post"}
         </button>
       </deleteFetcher.Form>
+
+      <ReplyThread postId={post.id} replies={replyTree} actionError={actionError} />
     </article>
   );
 }

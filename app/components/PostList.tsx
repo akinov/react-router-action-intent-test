@@ -30,10 +30,14 @@ export function PostList({ posts }: PostListProps) {
               </h2>
               <p className="mt-2 text-gray-700 line-clamp-2">{post.body}</p>
               <p className="mt-2 text-xs text-gray-500">
-                Author ID: {post.author_id}
+                Author ID: {post.author_id} · Replies: {post.reply_count}
               </p>
             </div>
-            <LikeButton postId={post.id} likes={post.likes} />
+            <LikeButton
+              postId={post.id}
+              likes={post.likes}
+              likedByCurrentUser={post.liked_by_current_user}
+            />
           </div>
         </li>
       ))}

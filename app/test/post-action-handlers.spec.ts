@@ -3,16 +3,30 @@ import {
   handleCreateIntent,
   handleDeleteIntent,
   handleLikeIntent,
+  handlePostUnlikeIntent,
+  handleReplyCreateIntent,
+  handleReplyDeleteIntent,
+  handleReplyLikeIntent,
+  handleReplyUnlikeIntent,
+  handleReplyUpdateIntent,
   handleUpdateIntent,
 } from "../lib/post-action-handlers.server";
 import * as postServer from "../lib/post.server";
 
 vi.mock("../lib/post.server", () => ({
   createPost: vi.fn(),
+  createReply: vi.fn(),
   likePost: vi.fn(),
+  unlikePost: vi.fn(),
+  likeReply: vi.fn(),
+  unlikeReply: vi.fn(),
   updatePost: vi.fn(),
   deletePost: vi.fn(),
+  updateReply: vi.fn(),
+  deleteReply: vi.fn(),
+  parseReplyId: vi.fn(),
   validateUpdateInput: vi.fn(),
+  validateReplyBodyInput: vi.fn(),
 }));
 
 const db = {} as Env["DB"];
@@ -98,7 +112,7 @@ describe("handleCreateIntent", () => {
 
 describe("handleLikeIntent", () => {
   it("returns 404 when post is not found", async () => {
-    vi.mocked(postServer.likePost).mockResolvedValue(false);
+    vi.mocked(postServer.likePost).mockResolvedValue("not_found");
 
     const result = await handleLikeIntent({ postId: 1, db });
 
@@ -108,11 +122,31 @@ describe("handleLikeIntent", () => {
   });
 
   it("returns ok when like succeeds", async () => {
-    vi.mocked(postServer.likePost).mockResolvedValue(true);
+    vi.mocked(postServer.likePost).mockResolvedValue("liked");
 
     const result = await handleLikeIntent({ postId: 1, db });
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, duplicate: false });
+  });
+});
+
+describe("handlePostUnlikeIntent", () => {
+  it("returns 404 when post is not found", async () => {
+    vi.mocked(postServer.unlikePost).mockResolvedValue("not_found");
+
+    const result = await handlePostUnlikeIntent({ postId: 1, db });
+
+    const dataResult = getDataResult(result);
+    expect(dataResult.init?.status).toBe(404);
+    expect(dataResult.data).toEqual({ error: "Post not found" });
+  });
+
+  it("returns ok when unlike is duplicate-safe no-op", async () => {
+    vi.mocked(postServer.unlikePost).mockResolvedValue("noop");
+
+    const result = await handlePostUnlikeIntent({ postId: 1, db });
+
+    expect(result).toEqual({ ok: true, duplicate: true });
   });
 });
 
@@ -187,5 +221,78 @@ describe("handleDeleteIntent", () => {
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(302);
     expect((result as Response).headers.get("Location")).toBe("/posts");
+  });
+});
+
+describe("reply handlers", () => {
+  it("handleReplyCreateIntent returns 400 for invalid parent id", async () => {
+    vi.mocked(postServer.validateReplyBodyInput).mockReturnValue({
+      body: "reply",
+    });
+    vi.mocked(postServer.parseReplyId).mockReturnValue(null);
+
+    const result = await handleReplyCreateIntent({
+      postId: 1,
+      formData: formData({ body: "reply", parentReplyId: "x" }),
+      db,
+    });
+
+    const dataResult = getDataResult(result);
+    expect(dataResult.init?.status).toBe(400);
+    expect(dataResult.data).toEqual({ error: "Invalid parent reply id" });
+  });
+
+  it("handleReplyUpdateIntent returns 404 when reply missing", async () => {
+    vi.mocked(postServer.parseReplyId).mockReturnValue(9);
+    vi.mocked(postServer.validateReplyBodyInput).mockReturnValue({
+      body: "body",
+    });
+    vi.mocked(postServer.updateReply).mockResolvedValue(false);
+
+    const result = await handleReplyUpdateIntent({
+      formData: formData({ replyId: "9", body: "body" }),
+      db,
+    });
+
+    const dataResult = getDataResult(result);
+    expect(dataResult.init?.status).toBe(404);
+    expect(dataResult.data).toEqual({ error: "Reply not found" });
+  });
+
+  it("handleReplyDeleteIntent returns ok on success", async () => {
+    vi.mocked(postServer.parseReplyId).mockReturnValue(2);
+    vi.mocked(postServer.deleteReply).mockResolvedValue(true);
+
+    const result = await handleReplyDeleteIntent({
+      formData: formData({ replyId: "2" }),
+      db,
+    });
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("handleReplyLikeIntent returns 404 when reply missing", async () => {
+    vi.mocked(postServer.parseReplyId).mockReturnValue(3);
+    vi.mocked(postServer.likeReply).mockResolvedValue("not_found");
+
+    const result = await handleReplyLikeIntent({
+      formData: formData({ replyId: "3" }),
+      db,
+    });
+
+    const dataResult = getDataResult(result);
+    expect(dataResult.init?.status).toBe(404);
+  });
+
+  it("handleReplyUnlikeIntent returns duplicate true for no-op", async () => {
+    vi.mocked(postServer.parseReplyId).mockReturnValue(3);
+    vi.mocked(postServer.unlikeReply).mockResolvedValue("noop");
+
+    const result = await handleReplyUnlikeIntent({
+      formData: formData({ replyId: "3" }),
+      db,
+    });
+
+    expect(result).toEqual({ ok: true, duplicate: true });
   });
 });

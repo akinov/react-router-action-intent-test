@@ -1,8 +1,14 @@
 export const POST_INTENTS = {
   create: "create",
-  like: "like",
+  postLike: "postLike",
+  postUnlike: "postUnlike",
   update: "update",
   delete: "delete",
+  replyCreate: "replyCreate",
+  replyUpdate: "replyUpdate",
+  replyDelete: "replyDelete",
+  replyLike: "replyLike",
+  replyUnlike: "replyUnlike",
 } as const;
 
 export type PostIntent = (typeof POST_INTENTS)[keyof typeof POST_INTENTS];

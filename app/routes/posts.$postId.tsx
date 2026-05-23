@@ -4,10 +4,21 @@ import { PostDetail } from "../components/PostDetail";
 import {
   handleDeleteIntent,
   handleLikeIntent,
+  handlePostUnlikeIntent,
+  handleReplyCreateIntent,
+  handleReplyDeleteIntent,
+  handleReplyLikeIntent,
+  handleReplyUnlikeIntent,
+  handleReplyUpdateIntent,
   handleUpdateIntent,
 } from "../lib/post-action-handlers.server";
-import { isPostIntent } from "../lib/post-intents";
-import { getPost, parsePostId } from "../lib/post.server";
+import { isPostIntent, POST_INTENTS } from "../lib/post-intents";
+import {
+  buildVisibleReplyTree,
+  getPost,
+  listRepliesForPost,
+  parsePostId,
+} from "../lib/post.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [
@@ -27,7 +38,10 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     throw data("Post not found", { status: 404 });
   }
 
-  return { post };
+  const replies = await listRepliesForPost(context.cloudflare.env.DB, postId);
+  const replyTree = buildVisibleReplyTree(replies);
+
+  return { post, replyTree };
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -45,12 +59,24 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const db = context.cloudflare.env.DB;
 
   switch (intent) {
-    case "like":
+    case POST_INTENTS.postLike:
       return handleLikeIntent({ postId, db });
-    case "update":
+    case POST_INTENTS.postUnlike:
+      return handlePostUnlikeIntent({ postId, db });
+    case POST_INTENTS.update:
       return handleUpdateIntent({ postId, formData, db });
-    case "delete":
+    case POST_INTENTS.delete:
       return handleDeleteIntent({ postId, db });
+    case POST_INTENTS.replyCreate:
+      return handleReplyCreateIntent({ postId, formData, db });
+    case POST_INTENTS.replyUpdate:
+      return handleReplyUpdateIntent({ formData, db });
+    case POST_INTENTS.replyDelete:
+      return handleReplyDeleteIntent({ formData, db });
+    case POST_INTENTS.replyLike:
+      return handleReplyLikeIntent({ formData, db });
+    case POST_INTENTS.replyUnlike:
+      return handleReplyUnlikeIntent({ formData, db });
     default:
       return data({ error: "Unknown intent" }, { status: 400 });
   }
@@ -70,7 +96,11 @@ export default function PostDetailPage({
           ← Back to posts
         </Link>
       </p>
-      <PostDetail post={loaderData.post} actionError={actionError} />
+      <PostDetail
+        post={loaderData.post}
+        replyTree={loaderData.replyTree}
+        actionError={actionError}
+      />
     </main>
   );
 }

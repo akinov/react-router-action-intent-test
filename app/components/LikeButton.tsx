@@ -4,25 +4,38 @@ import { POST_INTENTS } from "../lib/post-intents";
 type LikeButtonProps = {
   postId: number;
   likes: number;
+  likedByCurrentUser: boolean;
 };
 
-export function LikeButton({ postId, likes }: LikeButtonProps) {
+export function LikeButton({ postId, likes, likedByCurrentUser }: LikeButtonProps) {
   const fetcher = useFetcher();
-  const isLiking =
-    fetcher.formData?.get("intent") === POST_INTENTS.like &&
-    fetcher.state !== "idle";
-  const optimisticLikes =
-    fetcher.formData?.get("intent") === POST_INTENTS.like ? likes + 1 : likes;
+  const isSubmitting = fetcher.state !== "idle";
+  const pendingIntent = fetcher.formData?.get("intent");
+  const isLiking = pendingIntent === POST_INTENTS.postLike && isSubmitting;
+  const isUnliking = pendingIntent === POST_INTENTS.postUnlike && isSubmitting;
+  const optimisticLikes = isLiking
+    ? likes + 1
+    : isUnliking
+      ? Math.max(likes - 1, 0)
+      : likes;
+  const optimisticLiked = isLiking ? true : isUnliking ? false : likedByCurrentUser;
+  const nextIntent = likedByCurrentUser
+    ? POST_INTENTS.postUnlike
+    : POST_INTENTS.postLike;
 
   return (
     <fetcher.Form method="post" action={`/posts/${postId}`}>
-      <input type="hidden" name="intent" value={POST_INTENTS.like} />
+      <input type="hidden" name="intent" value={nextIntent} />
       <button
         type="submit"
-        disabled={fetcher.state !== "idle"}
+        disabled={isSubmitting}
         className="rounded bg-rose-100 px-3 py-1 text-sm font-medium text-rose-800 hover:bg-rose-200 disabled:opacity-50"
       >
-        {isLiking ? "Liking..." : `Like (${optimisticLikes})`}
+        {isLiking
+          ? "Liking..."
+          : isUnliking
+            ? "Unliking..."
+            : `${optimisticLiked ? "Unlike" : "Like"} (${optimisticLikes})`}
       </button>
     </fetcher.Form>
   );

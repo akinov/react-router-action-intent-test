@@ -4,9 +4,15 @@ import { isPostIntent, POST_INTENTS } from "../lib/post-intents";
 describe("isPostIntent", () => {
   it("returns true for valid intent strings", () => {
     expect(isPostIntent(POST_INTENTS.create)).toBe(true);
-    expect(isPostIntent(POST_INTENTS.like)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.postLike)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.postUnlike)).toBe(true);
     expect(isPostIntent(POST_INTENTS.update)).toBe(true);
     expect(isPostIntent(POST_INTENTS.delete)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.replyCreate)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.replyUpdate)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.replyDelete)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.replyLike)).toBe(true);
+    expect(isPostIntent(POST_INTENTS.replyUnlike)).toBe(true);
   });
 
   it("returns false for unknown, empty, or non-string values", () => {
